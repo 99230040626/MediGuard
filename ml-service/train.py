@@ -14,8 +14,8 @@ le = LabelEncoder()
 df["room_type_enc"] = le.fit_transform(df["room_type"])
 
 # ── Feature engineering ───────────────────────────────────────────────────────
-df["bill_ratio"] = df["total_bill"] / df["expected_bill"].apply(lambda v: v if v != 0 else 1.0)
-df["cost_per_test"] = df["test_cost"] / df["test_count"].apply(lambda v: v if v != 0 else 1)
+df["bill_ratio"] = df["total_bill"] / df["expected_bill"].replace(0, 1.0)
+df["cost_per_test"] = df["test_cost"] / df["test_count"].replace(0, 1)
 df["overcharge_delta"] = df["total_bill"] - df["expected_bill"]
 
 FEATURES = [

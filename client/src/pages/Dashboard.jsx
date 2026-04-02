@@ -11,7 +11,7 @@ import RiskBadge from '../components/RiskBadge.jsx'
 const EMPTY_FORM = {
   hospitalName: '',
   doctorFee: '',
-  roomType: 'general',
+  roomType: 'General',
   roomCharge: '',
   testCount: '',
   testCost: '',

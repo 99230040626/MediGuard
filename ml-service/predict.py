@@ -3,6 +3,7 @@ from __future__ import annotations
 import joblib
 import numpy as np
 import pandas as pd
+from enum import Enum
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -19,11 +20,17 @@ except FileNotFoundError as exc:
 
 
 # ── Schema ────────────────────────────────────────────────────────────────────
+class RoomType(str, Enum):
+    GENERAL = "General"
+    PRIVATE = "Private"
+    ICU = "ICU"
+
+
 class BillingInput(BaseModel):
     patient_id: str
     hospital_name: str
     doctor_fee: float
-    room_type: str          # General | Private | ICU
+    room_type: RoomType
     room_charge: float
     test_count: int
     test_cost: float
@@ -46,12 +53,13 @@ def _build_feature_row(data: BillingInput) -> pd.DataFrame:
     features: list[str] = _prep["features"]
 
     known_classes = list(le.classes_)
-    if data.room_type not in known_classes:
+    room_type_value = data.room_type.value if isinstance(data.room_type, RoomType) else data.room_type
+    if room_type_value not in known_classes:
         raise HTTPException(
             status_code=422,
-            detail=f"Unknown room_type '{data.room_type}'. Valid values: {known_classes}",
+            detail=f"Unknown room_type '{room_type_value}'. Valid values: {known_classes}",
         )
-    room_enc = le.transform([data.room_type])[0]
+    room_enc = le.transform([room_type_value])[0]
 
     expected_bill_safe = data.expected_bill if data.expected_bill != 0 else 1.0
     test_count_safe = data.test_count if data.test_count != 0 else 1

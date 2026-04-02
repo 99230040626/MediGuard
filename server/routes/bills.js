@@ -1,5 +1,6 @@
 const express = require('express');
 const multer = require('multer');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 const router = express.Router();
 
@@ -10,6 +11,15 @@ const {
   generateReport,
 } = require('../controllers/billController');
 const { authenticate } = require('../middleware/auth');
+
+// ── Rate limiter ──────────────────────────────────────────────────────────────
+const billsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests, please try again later.' },
+});
 
 // ── Multer config for optional file uploads ───────────────────────────────────
 const storage = multer.diskStorage({
@@ -35,15 +45,15 @@ const upload = multer({ storage, fileFilter, limits: { fileSize: 10 * 1024 * 102
 // ── Routes ────────────────────────────────────────────────────────────────────
 
 // POST /api/bills/submit  (protected)
-router.post('/submit', authenticate, upload.single('file'), submitBill);
+router.post('/submit', billsLimiter, authenticate, upload.single('file'), submitBill);
 
 // GET /api/bills  (protected, paginated)
-router.get('/', authenticate, getBills);
+router.get('/', billsLimiter, authenticate, getBills);
 
 // GET /api/bills/:id  (protected)
-router.get('/:id', authenticate, getBillById);
+router.get('/:id', billsLimiter, authenticate, getBillById);
 
 // GET /api/bills/:id/report  (protected, PDF download)
-router.get('/:id/report', authenticate, generateReport);
+router.get('/:id/report', billsLimiter, authenticate, generateReport);
 
 module.exports = router;

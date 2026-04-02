@@ -132,13 +132,14 @@ const runRuleEngine = (billData) => {
   const flags = results.filter(Boolean);
 
   // Risk score: low=1, medium=2, high=3 — normalised to 0-100
+  // Maximum possible: every rule fires at highest severity (3 per rule)
   const severityWeight = { low: 1, medium: 2, high: 3 };
-  const maxPossible = Object.keys(severityWeight).length * 3 * results.length;
+  const maxPossible = results.length * 3;
   const rawScore = flags.reduce(
     (sum, f) => sum + (severityWeight[f.severity] || 1),
     0
   );
-  const riskScore = maxPossible > 0 ? Math.min(100, Math.round((rawScore / maxPossible) * 100 * 3)) : 0;
+  const riskScore = maxPossible > 0 ? Math.min(100, Math.round((rawScore / maxPossible) * 100)) : 0;
 
   return { flags, riskScore };
 };

@@ -7,9 +7,18 @@ const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://localhost:8000';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-/**
- * Derive the final verdict from rule-engine risk score and ML prediction.
- */
+const VERDICT_COLORS = {
+  Normal: '#2e7d32',
+  Suspicious: '#f57c00',
+  'High Risk': '#c62828',
+};
+
+const formatConfidence = (confidence) => {
+  if (confidence == null) return 'N/A';
+  return `${(confidence * 100).toFixed(1)}%`;
+};
+
+
 const deriveVerdict = (ruleRiskScore, mlPrediction) => {
   const mlRisk = mlPrediction?.riskScore || 0;
   const combined = (ruleRiskScore + mlRisk) / 2;
@@ -207,12 +216,7 @@ const generateReport = async (req, res) => {
     doc.moveDown(1);
 
     // ── Verdict ───────────────────────────────────────────────────────────────
-    const verdictColor =
-      bill.finalVerdict === 'Normal'
-        ? '#2e7d32'
-        : bill.finalVerdict === 'Suspicious'
-        ? '#f57c00'
-        : '#c62828';
+    const verdictColor = VERDICT_COLORS[bill.finalVerdict] || VERDICT_COLORS['High Risk'];
 
     doc.fontSize(14).font('Helvetica-Bold').text('Analysis Verdict');
     doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke();
@@ -248,8 +252,8 @@ const generateReport = async (req, res) => {
       doc.moveDown(0.4);
       doc.fontSize(11).font('Helvetica');
       doc.text(`Prediction  : ${bill.mlPrediction.prediction || 'N/A'}`);
-      doc.text(`Confidence  : ${bill.mlPrediction.confidence != null ? (bill.mlPrediction.confidence * 100).toFixed(1) + '%' : 'N/A'}`);
-      doc.text(`Risk Score  : ${bill.mlPrediction.riskScore != null ? bill.mlPrediction.riskScore : 'N/A'}`);
+      doc.text(`Confidence  : ${formatConfidence(bill.mlPrediction.confidence)}`);
+      doc.text(`Risk Score  : ${bill.mlPrediction.riskScore ?? 'N/A'}`);
       doc.moveDown(1);
     }
 
